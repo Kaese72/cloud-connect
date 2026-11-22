@@ -87,7 +87,7 @@ On the cloud side, the secret is written into `huemie-cloud` directly by `applia
 The flow is an OAuth-authorization-code-style redirect, so the raw appliance secret is never exposed to (or passed through) a browser:
 
 1. The local UI calls `POST /cloud-connect-client/v0/enrollment/start` with its own callback URL. The agent generates a short-lived `state` value and returns a cloud URL (cloud-ui's `/enroll` page) for the browser to navigate to.
-2. The browser logs in to the cloud (if needed) and cloud-ui calls `POST /appliance-registry/v0/appliances/enroll`, which registers a new pending Appliance and returns a single-use **exchange code** - see appliance-registry's README, "Enrollment" section.
+2. The browser logs in to the cloud (if needed). cloud-ui checks that the callback URL is an http(s) URL with the path `/cloud-connect/callback`, shows the user its host, and asks them to confirm. Whoever receives the exchange code gets an Appliance in the user's group, and the `/enroll` link can be crafted by anyone. Only after the user confirms does cloud-ui call `POST /appliance-registry/v0/appliances/enroll`, which registers a new pending Appliance and returns a single-use **exchange code** - see appliance-registry's README, "Enrollment" section.
 3. The browser is redirected back to the local UI's callback URL with the exchange code, the new appliance id, and the original `state`.
 4. The local UI forwards these to `POST /cloud-connect-client/v0/enrollment/complete`. The agent validates `state`, then redeems the exchange code directly against `appliance-registry` over the internet (server-to-server, independent of the tunnel, which doesn't exist yet), receives the real appliance secret and server URL, persists them, and starts the chisel client.
 

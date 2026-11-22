@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM --platform=linux/amd64 golang:1.25-alpine AS app-builder
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS app-builder
+ARG TARGETOS TARGETARCH
 WORKDIR /workspace
 COPY . .
-RUN CGO_ENABLED=0 go build -o cloud-connect-client
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o cloud-connect-client
 
 FROM alpine:latest
 RUN apk add --no-cache nginx
