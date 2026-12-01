@@ -20,7 +20,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humamux"
 	"github.com/gorilla/mux"
 
-	_ "go.elastic.co/apm/module/apmsql/mysql"
+	"github.com/Kaese72/huemie-lib/telemetry"
+	_ "github.com/go-sql-driver/mysql"
 )
 
 // internalTrustedServiceAccountNames are the only Kubernetes ServiceAccounts
@@ -32,6 +33,9 @@ import (
 var internalTrustedServiceAccountNames = []string{"authentication"}
 
 func main() {
+	shutdownTelemetry := telemetry.Setup(context.Background(), "cloud-connect-client")
+	defer shutdownTelemetry(context.Background())
+
 	if err := config.Loaded.Validate(); err != nil {
 		logging.Error(err.Error(), context.TODO())
 		os.Exit(1)
@@ -116,13 +120,13 @@ func main() {
 	huma.Post(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/redeem", cloudLoginApp.Redeem)
 	huma.Get(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/access/{cloudUserId:[0-9]+}", cloudLoginApp.CheckAccess)
 	go func() {
-		if err := http.ListenAndServe(fmt.Sprintf(":%d", config.Loaded.InternalPort), internalRouter); err != nil {
+		if err := http.ListenAndServe(fmt.Sprintf(":%d", config.Loaded.InternalPort), telemetry.Router(internalRouter)); err != nil {
 			logging.Error(err.Error(), context.TODO())
 			os.Exit(1)
 		}
 	}()
 
-	if err := http.ListenAndServe(fmt.Sprintf(":%d", config.Loaded.Port), router); err != nil {
+	if err := http.ListenAndServe(fmt.Sprintf(":%d", config.Loaded.Port), telemetry.Router(router)); err != nil {
 		logging.Error(err.Error(), context.TODO())
 	}
 }

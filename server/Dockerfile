@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS app-builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS app-builder
 ARG TARGETOS TARGETARCH
 WORKDIR /workspace
 COPY . .
