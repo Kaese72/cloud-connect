@@ -27,6 +27,11 @@ func NewMariadbPersistence(conf config.DatabaseConfig) (mariadbPersistence, erro
 	return mariadbPersistence{db: db}, nil
 }
 
+// Ping checks that MariaDB is reachable, for the readiness probe.
+func (m mariadbPersistence) Ping(ctx context.Context) error {
+	return m.db.PingContext(ctx)
+}
+
 const enrollmentColumns = `id, applianceId, applianceSecret, serverUrl, hostname, status, enrolledAt, createdAt`
 
 func scanEnrollment(row interface{ Scan(...interface{}) error }) (persistence.Enrollment, error) {
