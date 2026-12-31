@@ -79,17 +79,17 @@ func main() {
 	}
 
 	router := mux.NewRouter()
-	router.Use(usertoken.Middleware(pubKey, "/cloud-connect-client/openapi", "/cloud-connect-client/docs"))
+	router.Use(usertoken.Middleware(pubKey, "/service/cloud-connect-client/openapi", "/service/cloud-connect-client/docs"))
 	humaConfig := huma.DefaultConfig("cloud-connect-client", "1.0.0")
-	humaConfig.OpenAPIPath = "/cloud-connect-client/openapi"
-	humaConfig.DocsPath = "/cloud-connect-client/docs"
+	humaConfig.OpenAPIPath = "/service/cloud-connect-client/openapi"
+	humaConfig.DocsPath = "/service/cloud-connect-client/docs"
 	api := humamux.New(router, humaConfig)
 
-	huma.Get(api, "/cloud-connect-client/v0/status", app.GetStatus)
-	huma.Post(api, "/cloud-connect-client/v0/enrollment/start", app.StartEnrollment)
-	huma.Post(api, "/cloud-connect-client/v0/enrollment/complete", app.CompleteEnrollment)
-	huma.Post(api, "/cloud-connect-client/v0/enrollment/reset", app.ResetEnrollment)
-	huma.Post(api, "/cloud-connect-client/v0/enrollment/rotate-secret", app.RotateSecret)
+	huma.Get(api, "/service/cloud-connect-client/v0/status", app.GetStatus)
+	huma.Post(api, "/service/cloud-connect-client/v0/enrollment/start", app.StartEnrollment)
+	huma.Post(api, "/service/cloud-connect-client/v0/enrollment/complete", app.CompleteEnrollment)
+	huma.Post(api, "/service/cloud-connect-client/v0/enrollment/reset", app.ResetEnrollment)
+	huma.Post(api, "/service/cloud-connect-client/v0/enrollment/rotate-secret", app.RotateSecret)
 
 	clientset, err := k8sauth.NewInClusterClientset(config.Loaded.Kubernetes.ApiserverProxyURL)
 	if err != nil {
@@ -118,13 +118,13 @@ func main() {
 	internalRouter := mux.NewRouter()
 	internalRouter.Use(requireServiceAccount)
 	internalHumaConfig := huma.DefaultConfig("cloud-connect-client-internal", "1.0.0")
-	internalHumaConfig.OpenAPIPath = "/cloud-connect-client/internal/openapi"
+	internalHumaConfig.OpenAPIPath = "/service/cloud-connect-client-internal/openapi"
 	internalHumaConfig.DocsPath = ""
 	internalAPI := humamux.New(internalRouter, internalHumaConfig)
-	huma.Get(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/status", cloudLoginApp.GetStatus)
-	huma.Post(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/start", cloudLoginApp.Start)
-	huma.Post(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/redeem", cloudLoginApp.Redeem)
-	huma.Get(internalAPI, "/cloud-connect-client/v0/internal/cloud-login/access/{cloudUserId:[0-9]+}", cloudLoginApp.CheckAccess)
+	huma.Get(internalAPI, "/service/cloud-connect-client-internal/v0/cloud-login/status", cloudLoginApp.GetStatus)
+	huma.Post(internalAPI, "/service/cloud-connect-client-internal/v0/cloud-login/start", cloudLoginApp.Start)
+	huma.Post(internalAPI, "/service/cloud-connect-client-internal/v0/cloud-login/redeem", cloudLoginApp.Redeem)
+	huma.Get(internalAPI, "/service/cloud-connect-client-internal/v0/cloud-login/access/{cloudUserId:[0-9]+}", cloudLoginApp.CheckAccess)
 	go func() {
 		if err := http.ListenAndServe(fmt.Sprintf(":%d", config.Loaded.InternalPort), telemetry.Router(internalRouter)); err != nil {
 			logging.Error(err.Error(), context.TODO())

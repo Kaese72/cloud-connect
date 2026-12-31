@@ -86,18 +86,18 @@ On the cloud side, the secret is written into `huemie-cloud` directly by `applia
 
 The flow is an OAuth-authorization-code-style redirect, so the raw appliance secret is never exposed to (or passed through) a browser:
 
-1. The local UI calls `POST /cloud-connect-client/v0/enrollment/start` with its own callback URL. The agent generates a short-lived `state` value and returns a cloud URL (cloud-ui's `/enroll` page) for the browser to navigate to.
-2. The browser logs in to the cloud (if needed). cloud-ui checks that the callback URL is an http(s) URL with the path `/cloud-connect/callback`, shows the user its host, and asks them to confirm. Whoever receives the exchange code gets an Appliance in the user's group, and the `/enroll` link can be crafted by anyone. Only after the user confirms does cloud-ui call `POST /appliance-registry/v0/appliances/enroll`, which registers a new pending Appliance and returns a single-use **exchange code** - see appliance-registry's README, "Enrollment" section.
+1. The local UI calls `POST /service/cloud-connect-client/v0/enrollment/start` with its own callback URL. The agent generates a short-lived `state` value and returns a cloud URL (cloud-ui's `/enroll` page) for the browser to navigate to.
+2. The browser logs in to the cloud (if needed). cloud-ui checks that the callback URL is an http(s) URL with the path `/cloud-connect/callback`, shows the user its host, and asks them to confirm. Whoever receives the exchange code gets an Appliance in the user's group, and the `/enroll` link can be crafted by anyone. Only after the user confirms does cloud-ui call `POST /service/appliance-registry/v0/appliances/enroll`, which registers a new pending Appliance and returns a single-use **exchange code** - see appliance-registry's README, "Enrollment" section.
 3. The browser is redirected back to the local UI's callback URL with the exchange code, the new appliance id, and the original `state`.
-4. The local UI forwards these to `POST /cloud-connect-client/v0/enrollment/complete`. The agent validates `state`, then redeems the exchange code directly against `appliance-registry` over the internet (server-to-server, independent of the tunnel, which doesn't exist yet), receives the real appliance secret and server URL, persists them, and starts the chisel client.
+4. The local UI forwards these to `POST /service/cloud-connect-client/v0/enrollment/complete`. The agent validates `state`, then redeems the exchange code directly against `appliance-registry` over the internet (server-to-server, independent of the tunnel, which doesn't exist yet), receives the real appliance secret and server URL, persists them, and starts the chisel client.
 
-`GET /cloud-connect-client/v0/status` reports both the enrollment state (`unenrolled`/`enrolled`) and whether the tunnel is actually connected right now, so the UI can distinguish "not enrolled" from "enrolled but the tunnel is down." All of these endpoints require the same authenticated "use" JWT as the rest of huemie-ui, since enrolling activates an outbound internet tunnel. That is the appliance's own authentication service's token (not a cloud-user-registry one), verified with the authentication service's public `usertoken` package.
+`GET /service/cloud-connect-client/v0/status` reports both the enrollment state (`unenrolled`/`enrolled`) and whether the tunnel is actually connected right now, so the UI can distinguish "not enrolled" from "enrolled but the tunnel is down." All of these endpoints require the same authenticated "use" JWT as the rest of huemie-ui, since enrolling activates an outbound internet tunnel. That is the appliance's own authentication service's token (not a cloud-user-registry one), verified with the authentication service's public `usertoken` package.
 
 A pod restart after enrollment reconnects the tunnel automatically - the agent resumes from its database at boot rather than requiring enrollment to be repeated.
 
 ### Rotating the appliance secret
 
-`POST /cloud-connect-client/v0/enrollment/rotate-secret` (the "Rotate secret" button on the Cloud Connect page) replaces the appliance's cloud secret without de-enrolling. The agent calls `POST /appliance-registry/v0/appliances/{id}/secret/rotate` authenticating with its *current* secret, saves the new secret the registry returns, and restarts the tunnel with it - see appliance-registry's README, "Revocation / rotation". No cloud login is involved.
+`POST /service/cloud-connect-client/v0/enrollment/rotate-secret` (the "Rotate secret" button on the Cloud Connect page) replaces the appliance's cloud secret without de-enrolling. The agent calls `POST /service/appliance-registry/v0/appliances/{id}/secret/rotate` authenticating with its *current* secret, saves the new secret the registry returns, and restarts the tunnel with it - see appliance-registry's README, "Revocation / rotation". No cloud login is involved.
 
 * The registry invalidates the old secret the moment it answers, so the agent retries saving the new one a few times; if it still can't, the call fails with a message telling the user to disconnect and enroll again.
 * If the registry no longer accepts the current secret (appliance revoked, or already rotated from the cloud side) the call is a `409` - there is nothing to rotate from, so the appliance has to enroll again.
@@ -106,7 +106,7 @@ A pod restart after enrollment reconnects the tunnel automatically - the agent r
 
 ## Cloud login (internal API)
 
-Once enrolled, `cloud-connect-client` is also the appliance's only holder of cloud credentials, so it fronts "Log in with Humi Cloud" for the authentication service (see appliance-registry's README, "Cloud login", and the authentication service's README). It exposes, under `/cloud-connect-client/v0/internal/cloud-login/`:
+Once enrolled, `cloud-connect-client` is also the appliance's only holder of cloud credentials, so it fronts "Log in with Humi Cloud" for the authentication service (see appliance-registry's README, "Cloud login", and the authentication service's README). It exposes, under `/service/cloud-connect-client-internal/v0/cloud-login/`:
 
 * `GET status` - whether the appliance is enrolled (i.e. whether to offer cloud login).
 * `POST start` - builds the cloud-ui `/appliance-login` URL (with the caller's `state`, the UI callback URL and this appliance's id).

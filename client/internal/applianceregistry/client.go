@@ -100,7 +100,7 @@ func (c Client) do(ctx context.Context, method string, path string, bearer strin
 // internal/appliancewebapp/webapp.go.
 func (c Client) Redeem(ctx context.Context, applianceID int64, exchangeCode string) (RedeemResponse, error) {
 	var out RedeemResponse
-	err := c.do(ctx, http.MethodPost, "/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/enroll/redeem", exchangeCode, nil, &out)
+	err := c.do(ctx, http.MethodPost, "/service/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/enroll/redeem", exchangeCode, nil, &out)
 	return out, err
 }
 
@@ -110,7 +110,7 @@ func (c Client) Redeem(ctx context.Context, applianceID int64, exchangeCode stri
 // in appliance-registry.
 func (c Client) RotateSecret(ctx context.Context, applianceID int64, applianceSecret string) (RedeemResponse, error) {
 	var out RedeemResponse
-	err := c.do(ctx, http.MethodPost, "/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/secret/rotate", applianceSecret, nil, &out)
+	err := c.do(ctx, http.MethodPost, "/service/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/secret/rotate", applianceSecret, nil, &out)
 	return out, err
 }
 
@@ -119,7 +119,7 @@ func (c Client) RotateSecret(ctx context.Context, applianceID int64, applianceSe
 // RedeemLoginCode in appliance-registry.
 func (c Client) RedeemLoginCode(ctx context.Context, applianceID int64, applianceSecret string, code string) (CloudUser, error) {
 	var out CloudUser
-	err := c.do(ctx, http.MethodPost, "/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/login-code/redeem", applianceSecret, map[string]string{"code": code}, &out)
+	err := c.do(ctx, http.MethodPost, "/service/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/login-code/redeem", applianceSecret, map[string]string{"code": code}, &out)
 	return out, err
 }
 
@@ -129,6 +129,6 @@ func (c Client) CheckAccess(ctx context.Context, applianceID int64, applianceSec
 	var out struct {
 		Allowed bool `json:"allowed"`
 	}
-	err := c.do(ctx, http.MethodGet, "/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/access/"+strconv.FormatInt(cloudUserID, 10), applianceSecret, nil, &out)
+	err := c.do(ctx, http.MethodGet, "/service/appliance-registry/v0/appliances/"+strconv.FormatInt(applianceID, 10)+"/access/"+strconv.FormatInt(cloudUserID, 10), applianceSecret, nil, &out)
 	return out.Allowed, err
 }

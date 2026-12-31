@@ -91,7 +91,7 @@ func TestRotateSecretAuthenticatesWithTheCurrentSecretAndPersistsTheNewOne(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Method != http.MethodPost || got.URL.Path != "/appliance-registry/v0/appliances/5/secret/rotate" {
+	if got.Method != http.MethodPost || got.URL.Path != "/service/appliance-registry/v0/appliances/5/secret/rotate" {
 		t.Fatalf("unexpected registry request: %s %s", got.Method, got.URL.Path)
 	}
 	if got.Header.Get("Authorization") != "Bearer appliance-5:old" {
